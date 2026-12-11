@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import runpy
 import sys
 import tempfile
 import unittest
@@ -104,6 +105,35 @@ class CarouselTests(unittest.TestCase):
 
         self.assertEqual(status, 2)
         self.assertFalse(target.exists())
+
+    def test_cli_writes_the_carousel_for_a_valid_report(self) -> None:
+        source = self.root / "report.json"
+        source.write_text(json.dumps(self.build()), encoding="utf-8")
+        target = self.root / "out" / "carousel.html"
+
+        with unittest.mock.patch.object(
+            sys, "argv", ["buildLinkedInCarousel", str(source), str(target)]
+        ):
+            status = carousel.main()
+
+        self.assertEqual(status, 0)
+        self.assertIn("slide", target.read_text(encoding="utf-8"))
+
+    def test_runs_as_a_script(self) -> None:
+        source = self.root / "report.json"
+        source.write_text(json.dumps(self.build()), encoding="utf-8")
+        target = self.root / "carousel.html"
+
+        with (
+            unittest.mock.patch.object(
+                sys, "argv", ["buildLinkedInCarousel", str(source), str(target)]
+            ),
+            self.assertRaises(SystemExit) as raised,
+        ):
+            runpy.run_path(str(CAROUSEL_PATH), run_name="__main__")
+
+        self.assertEqual(raised.exception.code, 0)
+        self.assertTrue(target.is_file())
 
 
 if __name__ == "__main__":

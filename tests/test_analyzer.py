@@ -3,14 +3,18 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from swearstats import __version__
 from swearstats.analyzer import (
     DAILY_WINDOW_DAYS,
+    _length_bucket,
+    _streaks,
     analyze,
     load_lexicon,
     parse_boundary,
+    parse_timestamp,
     redact_terms,
     serialize,
 )
@@ -327,6 +331,93 @@ class AnalyzerTests(unittest.TestCase):
 
         self.assertNotIn("asses", bundled)
         self.assertIn("ass", bundled)
+
+
+class LexiconValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def load(self, content: str) -> str:
+        path = self.root / "words.tsv"
+        path.write_text(content, encoding="utf-8")
+        with self.assertRaises(ValueError) as raised:
+            load_lexicon([path])
+        return str(raised.exception)
+
+    def test_rows_must_have_exactly_four_fields(self) -> None:
+        message = self.load("# comment\n\nheck\theck\texpletive\n")
+        self.assertIn(":3: expected 4 tab-separated fields", message)
+
+    def test_severity_must_be_within_range(self) -> None:
+        self.assertIn(":1: invalid lexicon entry", self.load("heck\theck\texpletive\t4\n"))
+
+    def test_empty_fields_are_rejected(self) -> None:
+        self.assertIn(":1: invalid lexicon entry", self.load("heck\t\texpletive\t1\n"))
+
+    def test_a_lexicon_without_entries_is_rejected(self) -> None:
+        self.assertEqual(self.load("# only a comment\n"), "the lexicon is empty")
+
+
+class TimestampParsingTests(unittest.TestCase):
+    def test_epoch_seconds_and_milliseconds_agree(self) -> None:
+        self.assertEqual(parse_timestamp(1_725_408_000), parse_timestamp(1_725_408_000_000))
+
+    def test_naive_iso_strings_are_read_as_utc(self) -> None:
+        parsed = parse_timestamp("2026-01-02T03:04:05")
+        assert parsed is not None
+        self.assertEqual(parsed, datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+
+    def test_zulu_iso_strings_are_read_as_utc(self) -> None:
+        parsed = parse_timestamp("2026-01-02T03:04:05Z")
+        assert parsed is not None
+        self.assertEqual(parsed, datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+
+    def test_unusable_values_yield_none(self) -> None:
+        for value in (None, True, "not a date", 10**30, ["2026-01-02"]):
+            with self.subTest(value=value):
+                self.assertIsNone(parse_timestamp(value))
+
+
+class HistoryRecordTests(unittest.TestCase):
+    def test_json_values_that_are_not_objects_are_malformed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lexicon_path = root / "words.tsv"
+            lexicon_path.write_text("heck\theck\texpletive\t1\n", encoding="utf-8")
+            history = root / "codex.jsonl"
+            history.write_text('[1, 2]\n"text"\n{"text": "heck", "ts": 1725408000}\n')
+
+            result = analyze([("codex", history)], load_lexicon([lexicon_path]))
+
+        self.assertEqual(result.malformed["codex"], 2)
+        self.assertEqual(result.totals["codex"].prompts, 1)
+
+
+class HelperTests(unittest.TestCase):
+    def test_length_buckets_cover_every_non_negative_count(self) -> None:
+        self.assertEqual(_length_bucket(0), "0–10")
+        self.assertEqual(_length_bucket(11), "11–30")
+        self.assertEqual(_length_bucket(10**6), "151+")
+
+    def test_a_negative_length_is_rejected(self) -> None:
+        with self.assertRaises(AssertionError):
+            _length_bucket(-1)
+
+    def test_streaks_ignore_sources_outside_the_requested_keys(self) -> None:
+        moment = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        events = [(moment, True, "claude"), (moment, False, "codex")]
+
+        streaks = _streaks(events, ["codex"])
+
+        self.assertEqual(streaks, {"codex": {"longest_clean": 1, "longest_profane": 0}})
+
+    def test_invalid_boundaries_name_the_expected_format(self) -> None:
+        with self.assertRaisesRegex(ValueError, "use YYYY-MM-DD"):
+            parse_boundary("01/02/2026")
 
 
 if __name__ == "__main__":

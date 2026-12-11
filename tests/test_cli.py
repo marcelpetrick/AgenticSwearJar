@@ -3,8 +3,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import runpy
+import sys
 import tempfile
 import unittest
+import unittest.mock
+import warnings
 from pathlib import Path
 
 from swearstats import __version__
@@ -147,6 +151,100 @@ class CliEndToEndTests(unittest.TestCase):
             )
         self.assertEqual(status, 2)
         self.assertFalse(self.report.exists())
+
+    def run_with_stderr(self, *extra: str) -> tuple[int, str, str]:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            status, output = self.run_cli(*extra)
+        return status, output, stderr.getvalue()
+
+    def test_the_bundled_lexicon_is_used_by_default(self) -> None:
+        self.write_jsonl("claude.jsonl", [{"display": "damn it", "timestamp": 1_725_235_200}])
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            status = main(
+                [
+                    "--claude-history",
+                    str(self.claude),
+                    "--codex-history",
+                    str(self.root / "absent.jsonl"),
+                    "--output",
+                    str(self.report),
+                ]
+            )
+        self.assertEqual(status, 0)
+        self.assertIn("found 1 matches", stdout.getvalue())
+
+    def test_an_unreadable_lexicon_is_reported(self) -> None:
+        self.lexicon = self.root / "missing.tsv"
+
+        status, _, errors = self.run_with_stderr()
+
+        self.assertEqual(status, 2)
+        self.assertIn("error:", errors)
+        self.assertIn("missing.tsv", errors)
+        self.assertFalse(self.report.exists())
+
+    def test_an_invalid_date_is_reported(self) -> None:
+        status, _, errors = self.run_with_stderr("--since", "yesterday")
+
+        self.assertEqual(status, 2)
+        self.assertIn("use YYYY-MM-DD", errors)
+
+    def test_a_reversed_date_window_is_rejected(self) -> None:
+        status, _, errors = self.run_with_stderr("--since", "2026-02-01", "--until", "2026-01-01")
+
+        self.assertEqual(status, 2)
+        self.assertIn("--since must be on or before --until", errors)
+
+    def test_undated_prompts_are_announced_when_a_window_excludes_them(self) -> None:
+        self.write_jsonl("codex.jsonl", [{"text": "blast it", "session_id": "b"}])
+
+        status, _, errors = self.run_with_stderr("--since", "2024-01-01")
+
+        self.assertEqual(status, 0)
+        self.assertIn("excluded 1 prompts without a timestamp", errors)
+
+    def test_a_single_available_source_is_summarized_alone(self) -> None:
+        self.claude = self.root / "absent.jsonl"
+
+        status, output, errors = self.run_with_stderr()
+
+        self.assertEqual(status, 0)
+        self.assertIn("skipping Claude Code", errors)
+        self.assertIn("from 1 tools", output)
+        self.assertNotIn("Claude Code:", output)
+        self.assertIn("Codex CLI:", output)
+
+    def test_open_hands_the_report_to_the_browser(self) -> None:
+        with unittest.mock.patch("webbrowser.open") as browser:
+            status, _ = self.run_cli("--open")
+
+        self.assertEqual(status, 0)
+        browser.assert_called_once_with(self.report.resolve().as_uri())
+
+    def test_runs_as_a_module_and_as_a_script(self) -> None:
+        argv = [
+            "swear-stats",
+            "--claude-history",
+            str(self.claude),
+            "--codex-history",
+            str(self.codex),
+            "--output",
+            str(self.report),
+        ]
+        for module in ("swearstats", "swearstats.cli"):
+            with self.subTest(module=module):
+                with (
+                    unittest.mock.patch.object(sys, "argv", argv),
+                    contextlib.redirect_stdout(io.StringIO()),
+                    warnings.catch_warnings(),
+                    self.assertRaises(SystemExit) as raised,
+                ):
+                    # runpy warns that swearstats.cli is already imported; that is expected.
+                    warnings.simplefilter("ignore", RuntimeWarning)
+                    runpy.run_module(module, run_name="__main__", alter_sys=True)
+                self.assertEqual(raised.exception.code, 0)
 
 
 if __name__ == "__main__":
