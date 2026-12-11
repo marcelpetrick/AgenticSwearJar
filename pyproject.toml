@@ -22,7 +22,9 @@ swear-stats = "swearstats.cli:main"
 [dependency-groups]
 dev = [
     "build==1.6.1",
-    "coverage==7.18.0",
+    # coverage 7.17+ requires Python 3.11; keep the oldest supported interpreter gated too.
+    "coverage==7.16.2; python_version < '3.11'",
+    "coverage==7.18.0; python_version >= '3.11'",
     "mypy==2.4.1",
     "ruff==0.17.7",
     "shellcheck-py==0.11.0.1",
