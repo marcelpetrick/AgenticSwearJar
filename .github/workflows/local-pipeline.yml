@@ -42,3 +42,70 @@ jobs:
 
       - name: Run local pipeline
         run: ./localPipeline.sh
+
+      - name: Keep the coverage report for the badges
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-report
+          path: build/coverage/coverage.json
+          if-no-files-found: error
+
+  coverage-badges:
+    name: Publish coverage badges
+    needs: local-pipeline
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Download the coverage report
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: coverage-report
+
+      - name: Write shields.io endpoint files
+        run: |
+          python3 - <<'PY_BADGES'
+          import json
+          from pathlib import Path
+
+          totals = json.load(open("coverage.json", encoding="utf-8"))["totals"]
+          site = Path("site/badges")
+          site.mkdir(parents=True)
+          metrics = {
+              "line-coverage": ("line coverage", totals["covered_lines"], totals["num_statements"]),
+              "branch-coverage": (
+                  "branch coverage", totals["covered_branches"], totals["num_branches"]
+              ),
+          }
+          for name, (label, covered, total) in metrics.items():
+              percent = 100.0 if total == 0 else 100.0 * covered / total
+              color = "brightgreen" if percent >= 99 else "yellow" if percent >= 90 else "red"
+              badge = {
+                  "schemaVersion": 1,
+                  "label": label,
+                  "message": f"{percent:.2f}".rstrip("0").rstrip(".") + "%",
+                  "color": color,
+              }
+              (site / f"{name}.json").write_text(json.dumps(badge) + "\n", encoding="utf-8")
+              print(name, badge)
+          PY_BADGES
+
+      - name: Upload the Pages site
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5.0.1
