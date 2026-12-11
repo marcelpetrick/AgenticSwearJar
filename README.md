@@ -9,8 +9,8 @@
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticSwearJar)](https://github.com/marcelpetrick/AgenticSwearJar/releases/latest)
 [![License](https://img.shields.io/github/license/marcelpetrick/AgenticSwearJar)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Line coverage 100%](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
-[![Branch coverage 100%](https://img.shields.io/badge/branch%20coverage-100%25-brightgreen)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticSwearJar%2Fbadges%2Fline-coverage.json)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
+[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticSwearJar%2Fbadges%2Fbranch-coverage.json)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
 
 **A private, local, zero-AI dashboard for the spicy parts of your Claude Code and Codex CLI history.**
 
@@ -20,7 +20,7 @@
 
 **Author: Marcel Petrick <mail@marcelpetrick.it>**
 
-**License: GPLv3 or later. See `LICENSE`.**
+**License: GPLv3 only. See `LICENSE`.**
 
 **Note: project is generated with AI.**
 
@@ -232,7 +232,8 @@ checks, strict type checking, and Git's whitespace validation, and stops at the 
 
 Line and branch coverage are separate gates over `swearstats/` and `scripts/`; each must stay at
 100%. The reports land in `build/coverage/`. The **Local Pipeline** workflow runs the same script on
-every push, so the coverage badges above hold for every green `master` build.
+every push. After a green push to `master`, it publishes the measured values to GitHub Pages as
+shields.io endpoint files, which feed the coverage badges above.
 
 The `dev` dependency group in `pyproject.toml` pins those tools and `build` to exact versions, so
 every machine checks against the same rule sets. A linter minor release can otherwise enable rules
