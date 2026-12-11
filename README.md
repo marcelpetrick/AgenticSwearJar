@@ -6,6 +6,11 @@
 
 [![Local Pipeline](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
 [![Manual Release](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/manual-release.yml/badge.svg)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/manual-release.yml)
+[![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticSwearJar)](https://github.com/marcelpetrick/AgenticSwearJar/releases/latest)
+[![License](https://img.shields.io/github/license/marcelpetrick/AgenticSwearJar)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Line coverage 100%](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
+[![Branch coverage 100%](https://img.shields.io/badge/branch%20coverage-100%25-brightgreen)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
 
 **A private, local, zero-AI dashboard for the spicy parts of your Claude Code and Codex CLI history.**
 
@@ -39,7 +44,7 @@ the report.
 
 ## Current state
 
-![](media/currentState.png)
+![The Agentic Swear Jar dashboard](docs/media/currentState.png)
 
 ## Make the report
 
@@ -158,11 +163,11 @@ usually more honest.
 ## Commands
 
 ```text
-usage: swear-stats [-h] [--claude-history PATH] [--codex-history PATH]
-                   [--lexicon TSV] [--replace-lexicon]
-                   [--since YYYY-MM-DD] [--until YYYY-MM-DD]
-                   [-o PATH] [--json PATH] [--redact-terms]
-                   [--open] [--strict-inputs] [--version]
+usage: swear-stats [-h] [--claude-history CLAUDE_HISTORY]
+                   [--codex-history CODEX_HISTORY] [--lexicon TSV]
+                   [--replace-lexicon] [--since YYYY-MM-DD]
+                   [--until YYYY-MM-DD] [-o OUTPUT] [--json JSON_OUTPUT]
+                   [--redact-terms] [--open] [--strict-inputs] [--version]
 ```
 
 Examples:
@@ -221,9 +226,13 @@ source .venv/bin/activate
 ./localPipeline.sh
 ```
 
-The application has no runtime dependencies. The pipeline expects `shellcheck`, `ruff`, and `mypy`
-on `PATH`. It runs the test suite, shell and Python linting, format checks, strict type checking,
-and Git's whitespace validation, and stops at the first failure.
+The application has no runtime dependencies. The pipeline expects `coverage`, `shellcheck`, `ruff`,
+and `mypy` on `PATH`. It runs the test suite under coverage.py, shell and Python linting, format
+checks, strict type checking, and Git's whitespace validation, and stops at the first failure.
+
+Line and branch coverage are separate gates over `swearstats/` and `scripts/`; each must stay at
+100%. The reports land in `build/coverage/`. The **Local Pipeline** workflow runs the same script on
+every push, so the coverage badges above hold for every green `master` build.
 
 The `dev` dependency group in `pyproject.toml` pins those tools and `build` to exact versions, so
 every machine checks against the same rule sets. A linter minor release can otherwise enable rules
@@ -231,8 +240,9 @@ that pass locally and fail elsewhere. `shellcheck-py` ships the `shellcheck` bin
 system-wide `shellcheck` of the same version works too. `--group` needs pip 25.1 or newer.
 
 The tests cover both history shapes, canonical variants, Unicode-aware whole-word matching, skipped
-slash commands, pattern mentions, date filtering, malformed records, combined statistics, and the
-promise that raw prompt text and project paths never enter the HTML.
+slash commands, pattern mentions, date filtering, malformed records and lexicons, timestamp parsing,
+every CLI error path, combined statistics, the carousel builder, and the promise that raw prompt
+text and project paths never enter the HTML.
 
 ## Release
 
