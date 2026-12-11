@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from swearstats import __version__
@@ -369,12 +369,12 @@ class TimestampParsingTests(unittest.TestCase):
     def test_naive_iso_strings_are_read_as_utc(self) -> None:
         parsed = parse_timestamp("2026-01-02T03:04:05")
         assert parsed is not None
-        self.assertEqual(parsed, datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+        self.assertEqual(parsed, datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC))
 
     def test_zulu_iso_strings_are_read_as_utc(self) -> None:
         parsed = parse_timestamp("2026-01-02T03:04:05Z")
         assert parsed is not None
-        self.assertEqual(parsed, datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc))
+        self.assertEqual(parsed, datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC))
 
     def test_unusable_values_yield_none(self) -> None:
         for value in (None, True, "not a date", 10**30, ["2026-01-02"]):
@@ -408,7 +408,7 @@ class HelperTests(unittest.TestCase):
             _length_bucket(-1)
 
     def test_streaks_ignore_sources_outside_the_requested_keys(self) -> None:
-        moment = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        moment = datetime(2026, 1, 1, tzinfo=UTC)
         events = [(moment, True, "claude"), (moment, False, "codex")]
 
         streaks = _streaks(events, ["codex"])

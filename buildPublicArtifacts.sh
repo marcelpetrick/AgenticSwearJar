@@ -7,7 +7,7 @@ mkdir -p "$public_dir/slides"
 
 "$project_root/swear-stats" --strict-inputs --redact-terms \
   --json "$public_dir/report.json" --output "$public_dir/report.html"
-python3 "$project_root/scripts/buildLinkedInCarousel.py" \
+python3.14 "$project_root/scripts/buildLinkedInCarousel.py" \
   "$public_dir/report.json" "$public_dir/linkedin-carousel.html"
 
 carousel_url="file://$public_dir/linkedin-carousel.html"

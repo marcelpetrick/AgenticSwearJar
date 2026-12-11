@@ -8,7 +8,7 @@
 [![Manual Release](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/manual-release.yml/badge.svg)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/manual-release.yml)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticSwearJar)](https://github.com/marcelpetrick/AgenticSwearJar/releases/latest)
 [![License](https://img.shields.io/github/license/marcelpetrick/AgenticSwearJar)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)](.python-version)
 [![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticSwearJar%2Fbadges%2Fline-coverage.json)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
 [![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticSwearJar%2Fbadges%2Fbranch-coverage.json)](https://github.com/marcelpetrick/AgenticSwearJar/actions/workflows/local-pipeline.yml)
 
@@ -48,7 +48,8 @@ the report.
 
 ## Make the report
 
-Requirements: Linux and Python 3.10 or newer. There are no runtime dependencies.
+Requirements: Linux and Python 3.14 (pinned in `.python-version`; older interpreters are not
+supported). There are no runtime dependencies.
 
 ```bash
 ./swear-stats --open
@@ -182,7 +183,7 @@ Examples:
 ./swear-stats --json build/stats.json --output build/dashboard.html
 
 # Install an isolated CLI for development
-python3 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/pip install -e .
 .venv/bin/swear-stats --open
 ```
@@ -220,7 +221,7 @@ before flipping the switch.
 Install the pinned toolchain, then run the same local quality gate used before every commit:
 
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/pip install --group dev
 source .venv/bin/activate
 ./localPipeline.sh

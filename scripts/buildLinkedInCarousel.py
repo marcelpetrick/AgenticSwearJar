@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.14
 """Build a four-slide LinkedIn carousel from a redacted aggregate report."""
 
 from __future__ import annotations

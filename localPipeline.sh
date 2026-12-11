@@ -6,7 +6,7 @@ coverage erase
 coverage run -m unittest discover -v
 coverage report
 coverage json --quiet -o build/coverage/coverage.json
-python3 - build/coverage/coverage.json <<'PY_GATE'
+python3.14 - build/coverage/coverage.json <<'PY_GATE'
 import json
 import sys
 

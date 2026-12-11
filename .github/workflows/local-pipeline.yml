@@ -17,11 +17,6 @@ jobs:
     name: Local pipeline replica
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # The oldest supported interpreter and a current one.
-        python-version: ["3.10", "3.13"]
 
     steps:
       - name: Check out repository
@@ -32,7 +27,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version-file: .python-version
 
       - name: Install the pinned toolchain
         run: |
@@ -44,7 +39,6 @@ jobs:
         run: ./localPipeline.sh
 
       - name: Keep the coverage report for the badges
-        if: matrix.python-version == '3.13'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-report

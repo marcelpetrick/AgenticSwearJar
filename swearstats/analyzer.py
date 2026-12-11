@@ -10,7 +10,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -155,14 +155,14 @@ def parse_timestamp(value: Any) -> datetime | None:
             seconds = float(value)
             if seconds > 10_000_000_000:
                 seconds /= 1000
-            return datetime.fromtimestamp(seconds, tz=timezone.utc).astimezone()
+            return datetime.fromtimestamp(seconds, tz=UTC).astimezone()
         if isinstance(value, str):
             candidate = value.strip().replace("Z", "+00:00")
             parsed = datetime.fromisoformat(candidate)
             if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
+                parsed = parsed.replace(tzinfo=UTC)
             return parsed.astimezone()
-    except (OverflowError, OSError, ValueError):
+    except OverflowError, OSError, ValueError:
         return None
     return None
 

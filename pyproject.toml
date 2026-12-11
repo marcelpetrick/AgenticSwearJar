@@ -7,7 +7,7 @@ name = "swear-stats"
 dynamic = ["version"]
 description = "Private, local profanity statistics for Claude Code and Codex CLI histories"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = "==3.14.*"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [{ name = "Marcel Petrick" }]
@@ -22,9 +22,7 @@ swear-stats = "swearstats.cli:main"
 [dependency-groups]
 dev = [
     "build==1.6.1",
-    # coverage 7.17+ requires Python 3.11; keep the oldest supported interpreter gated too.
-    "coverage==7.16.2; python_version < '3.11'",
-    "coverage==7.18.0; python_version >= '3.11'",
+    "coverage==7.18.0",
     "mypy==2.4.1",
     "ruff==0.17.7",
     "shellcheck-py==0.11.0.1",
@@ -42,14 +40,14 @@ version = { attr = "swearstats.__version__" }
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.14"
 strict = true
 files = ["swearstats", "tests", "scripts"]
 
