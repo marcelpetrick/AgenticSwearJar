@@ -1,8 +1,6 @@
 #!/usr/bin/env python3.14
 """Build a four-slide LinkedIn carousel from a redacted aggregate report."""
 
-from __future__ import annotations
-
 import argparse
 import html
 import json

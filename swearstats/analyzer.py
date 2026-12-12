@@ -1,7 +1,5 @@
 """Streaming history readers and aggregate-only analysis."""
 
-from __future__ import annotations
-
 import csv
 import json
 import re

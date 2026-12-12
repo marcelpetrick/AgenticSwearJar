@@ -1,7 +1,5 @@
 """Command-line interface for Agentic Swear Jar."""
 
-from __future__ import annotations
-
 import argparse
 import json
 import sys

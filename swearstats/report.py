@@ -1,7 +1,5 @@
 """Render a portable, dependency-free HTML dashboard."""
 
-from __future__ import annotations
-
 import json
 from functools import cache
 from importlib.resources import files
